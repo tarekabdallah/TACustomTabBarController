@@ -9,7 +9,7 @@
 import UIKit
 
 /**
- Text position with respect to the image.
+ Text position relative to the icon image.
 
  - aboveImage
  - belowImage
@@ -22,8 +22,6 @@ import UIKit
 
 public class TACustomCollectionViewCell: UICollectionViewCell {
 
-    // MARK: - Internal properties
-
     internal var titleTextPosition: ItemTextPosition = .belowImage
     internal let titleImageView = UIImageView()
     internal let titleLabel = UILabel()
@@ -32,11 +30,8 @@ public class TACustomCollectionViewCell: UICollectionViewCell {
     internal var selectedColor: UIColor?
     internal var inactiveColor: UIColor?
 
-    // MARK: - Private state
-
-    private var didSetupLayout = false
-
-    // MARK: - Selection
+    /// Tracks whether subviews have been set up to prevent duplicate additions.
+    private var didSetupSubviews = false
 
     override public var isSelected: Bool {
         didSet {
@@ -45,23 +40,27 @@ public class TACustomCollectionViewCell: UICollectionViewCell {
         }
     }
 
-    // MARK: - Init
-
     override public init(frame: CGRect) {
         super.init(frame: frame)
-        setupViews()
+        setupSubviews()
     }
 
     required public init?(coder: NSCoder) {
         super.init(coder: coder)
-        setupViews()
+        setupSubviews()
     }
 
-    // MARK: - Layout
+    override public func prepareForReuse() {
+        super.prepareForReuse()
+        titleLabel.text = nil
+        titleImageView.image = nil
+        inactiveImage = nil
+        selectedImage = nil
+    }
 
     override public func layoutSubviews() {
         super.layoutSubviews()
-        // Re-apply selection state so colours/images update after a cell reconfigure.
+        // Refresh selection state after a layout pass.
         isSelected = isSelected
         if !isSelected {
             titleLabel.backgroundColor = backgroundColor
@@ -69,45 +68,29 @@ public class TACustomCollectionViewCell: UICollectionViewCell {
         }
     }
 
-    // MARK: - Private setup
+    // MARK: - Subview Setup (called once)
 
-    /// Adds subviews and installs constraints **once**.
-    private func setupViews() {
-        // Image view
+    private func setupSubviews() {
+        setupImageView()
+        setupTextPosition()
+    }
+
+    private func setupImageView() {
+        contentView.addSubview(titleImageView)
         titleImageView.clipsToBounds = true
         titleImageView.contentMode = .scaleAspectFit
         titleImageView.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(titleImageView)
-
         NSLayoutConstraint.activate([
             titleImageView.widthAnchor.constraint(equalToConstant: 25),
             titleImageView.heightAnchor.constraint(equalTo: titleImageView.widthAnchor)
         ])
-
-        // Label
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(titleLabel)
-
-        applyTextPosition()
     }
 
-    /// Installs position-specific constraints. Should only be called after `titleTextPosition` is set.
-    internal func applyTextPosition() {
-        // Remove previously installed positional constraints before re-applying
-        // (image size constraints are permanent and stay).
-        contentView.constraints.forEach { constraint in
-            let involves = [titleImageView, titleLabel].contains { view in
-                constraint.firstItem as? UIView == view || constraint.secondItem as? UIView == view
-            }
-            if involves {
-                // Only remove constraints that are not the width/height ones we set in setupViews
-                if constraint.firstAttribute != .width && constraint.firstAttribute != .height {
-                    constraint.isActive = false
-                }
-            }
-        }
+    private func setupTextPosition() {
+        contentView.addSubview(titleLabel)
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        guard titleImageView.image != nil else {
+        if titleImageView.image == nil {
             NSLayoutConstraint.activate([
                 titleLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
                 titleLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor)
