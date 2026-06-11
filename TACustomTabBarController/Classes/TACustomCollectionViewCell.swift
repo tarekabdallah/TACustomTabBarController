@@ -7,96 +7,143 @@
 //
 
 import UIKit
+
 /**
-    Text position with respect to the image.
- 
+ Text position with respect to the image.
+
  - aboveImage
  - belowImage
  - toTheLeftOfImage
  - toTheRightOfImage
- 
  */
-
-@objc public enum ItemTextPosition: Int{
+@objc public enum ItemTextPosition: Int {
     case aboveImage = 0, belowImage = 1, toTheLeftOfImage = 2, toTheRightOfImage = 3
 }
-class TACustomCollectionViewCell: UICollectionViewCell {
-    internal var titleTextPosition: ItemTextPosition!
-    internal let titleImageView = UIImageView(frame: CGRect(origin: .zero, size: CGSize(width: 5, height: 5)))
+
+public class TACustomCollectionViewCell: UICollectionViewCell {
+
+    // MARK: - Internal properties
+
+    internal var titleTextPosition: ItemTextPosition = .belowImage
+    internal let titleImageView = UIImageView()
     internal let titleLabel = UILabel()
-    internal var inactiveImage:UIImage?
-    internal var selectedImage:UIImage?
-    internal var selectedColor:UIColor?
-    internal var inactiveColor:UIColor?
-    override var isSelected: Bool {
-        didSet{
-            if isSelected{
-                titleImageView.image = selectedImage ?? inactiveImage
-                titleLabel.textColor = selectedColor
-            }
-            else{
-                titleImageView.image = inactiveImage
-                titleLabel.textColor = inactiveColor
-            }
+    internal var inactiveImage: UIImage?
+    internal var selectedImage: UIImage?
+    internal var selectedColor: UIColor?
+    internal var inactiveColor: UIColor?
+
+    // MARK: - Private state
+
+    private var didSetupLayout = false
+
+    // MARK: - Selection
+
+    override public var isSelected: Bool {
+        didSet {
+            titleImageView.image = isSelected ? (selectedImage ?? inactiveImage) : inactiveImage
+            titleLabel.textColor = isSelected ? selectedColor : inactiveColor
         }
     }
-    override func awakeFromNib() {
-        super.awakeFromNib()
+
+    // MARK: - Init
+
+    override public init(frame: CGRect) {
+        super.init(frame: frame)
+        setupViews()
     }
-    override func layoutSubviews() {
+
+    required public init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupViews()
+    }
+
+    // MARK: - Layout
+
+    override public func layoutSubviews() {
         super.layoutSubviews()
-        isSelected = !(!isSelected)
-        setImageView()
-        setTextPosition()
-        if !isSelected{
+        // Re-apply selection state so colours/images update after a cell reconfigure.
+        isSelected = isSelected
+        if !isSelected {
             titleLabel.backgroundColor = backgroundColor
             titleLabel.textColor = inactiveColor
         }
     }
-    private func setImageView(){
-        self.addSubview(titleImageView)
+
+    // MARK: - Private setup
+
+    /// Adds subviews and installs constraints **once**.
+    private func setupViews() {
+        // Image view
         titleImageView.clipsToBounds = true
         titleImageView.contentMode = .scaleAspectFit
         titleImageView.translatesAutoresizingMaskIntoConstraints = false
-        titleImageView.widthAnchor.constraint(equalToConstant: 25).isActive = true
-        titleImageView.heightAnchor.constraint(equalTo: titleImageView.widthAnchor).isActive = true
-    }
-    
-    private func setTextPosition(){
-        self.addSubview(titleLabel)
+        contentView.addSubview(titleImageView)
+
+        NSLayoutConstraint.activate([
+            titleImageView.widthAnchor.constraint(equalToConstant: 25),
+            titleImageView.heightAnchor.constraint(equalTo: titleImageView.widthAnchor)
+        ])
+
+        // Label
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        if titleImageView.image == nil{
-            titleLabel.centerYAnchor.constraint(equalTo: self.centerYAnchor).isActive = true
-            titleLabel.centerXAnchor.constraint(equalTo: self.centerXAnchor).isActive = true
+        contentView.addSubview(titleLabel)
+
+        applyTextPosition()
+    }
+
+    /// Installs position-specific constraints. Should only be called after `titleTextPosition` is set.
+    internal func applyTextPosition() {
+        // Remove previously installed positional constraints before re-applying
+        // (image size constraints are permanent and stay).
+        contentView.constraints.forEach { constraint in
+            let involves = [titleImageView, titleLabel].contains { view in
+                constraint.firstItem as? UIView == view || constraint.secondItem as? UIView == view
+            }
+            if involves {
+                // Only remove constraints that are not the width/height ones we set in setupViews
+                if constraint.firstAttribute != .width && constraint.firstAttribute != .height {
+                    constraint.isActive = false
+                }
+            }
+        }
+
+        guard titleImageView.image != nil else {
+            NSLayoutConstraint.activate([
+                titleLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+                titleLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor)
+            ])
             return
         }
-        if titleTextPosition == .toTheRightOfImage{
-            titleImageView.centerYAnchor.constraint(equalTo: self.centerYAnchor).isActive = true
-            titleLabel.centerYAnchor.constraint(equalTo: self.titleImageView.centerYAnchor).isActive = true
-            titleLabel.centerXAnchor.constraint(equalTo: self.centerXAnchor, constant: 17).isActive = true
-            titleImageView.rightAnchor.constraint(equalTo: titleLabel.leftAnchor, constant: -4).isActive = true
+
+        switch titleTextPosition {
+        case .toTheRightOfImage:
+            NSLayoutConstraint.activate([
+                titleImageView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+                titleLabel.centerYAnchor.constraint(equalTo: titleImageView.centerYAnchor),
+                titleLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor, constant: 17),
+                titleImageView.rightAnchor.constraint(equalTo: titleLabel.leftAnchor, constant: -4)
+            ])
+        case .toTheLeftOfImage:
+            NSLayoutConstraint.activate([
+                titleImageView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+                titleLabel.centerYAnchor.constraint(equalTo: titleImageView.centerYAnchor),
+                titleLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor, constant: -17),
+                titleImageView.leftAnchor.constraint(equalTo: titleLabel.rightAnchor, constant: -4)
+            ])
+        case .aboveImage:
+            NSLayoutConstraint.activate([
+                titleImageView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor, constant: 4),
+                titleImageView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+                titleLabel.centerXAnchor.constraint(equalTo: titleImageView.centerXAnchor),
+                titleLabel.bottomAnchor.constraint(equalTo: titleImageView.topAnchor)
+            ])
+        case .belowImage:
+            NSLayoutConstraint.activate([
+                titleImageView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor, constant: -4),
+                titleImageView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+                titleLabel.centerXAnchor.constraint(equalTo: titleImageView.centerXAnchor),
+                titleLabel.topAnchor.constraint(equalTo: titleImageView.bottomAnchor, constant: 2)
+            ])
         }
-        else if titleTextPosition == .toTheLeftOfImage{
-            titleImageView.centerYAnchor.constraint(equalTo: self.centerYAnchor).isActive = true
-            titleLabel.centerYAnchor.constraint(equalTo: self.titleImageView.centerYAnchor).isActive = true
-            titleLabel.centerXAnchor.constraint(equalTo: self.centerXAnchor, constant: -17).isActive = true
-            titleImageView.leftAnchor.constraint(equalTo: titleLabel.rightAnchor, constant: -4).isActive = true
-        }
-        else if titleTextPosition == .aboveImage{
-            titleImageView.centerYAnchor.constraint(equalTo: self.centerYAnchor, constant: 4).isActive = true
-            titleImageView.centerXAnchor.constraint(equalTo: self.centerXAnchor, constant: 0).isActive = true
-            titleLabel.centerXAnchor.constraint(equalTo: self.titleImageView.centerXAnchor, constant: 0).isActive = true
-            titleLabel.bottomAnchor.constraint(equalTo: titleImageView.topAnchor, constant: 0).isActive = true
-        }
-        else{
-            titleImageView.centerYAnchor.constraint(equalTo: self.centerYAnchor, constant: -4).isActive = true
-            titleImageView.centerXAnchor.constraint(equalTo: self.centerXAnchor, constant: 0).isActive = true
-            titleLabel.centerXAnchor.constraint(equalTo: self.titleImageView.centerXAnchor, constant: 0).isActive = true
-            titleLabel.topAnchor.constraint(equalTo: titleImageView.bottomAnchor, constant: 2).isActive = true
-            
-        }
-        
     }
-    
-    
 }

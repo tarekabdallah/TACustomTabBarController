@@ -8,300 +8,320 @@
 
 import UIKit
 import ObjectiveC
+
 /**
  This is the Controller Delegate. It should be implemented in order to set the position of the text with respect to the image.
  */
-@objc public protocol TACustomTabBarControllerDelegate {
-    /// decide where to display the text in the collection view. Default: belowImage
-    @objc optional func setTextPositionWithRespectToImage(tabBar: TACustomTabBarController,atIndex itemIndex: Int) -> ItemTextPosition
-    /// set the Background color of Item at index. Default: groupTableViewBackground
-    @objc optional func setItemBackgroundColor(tabBar: TACustomTabBarController,atIndex itemIndex: Int) -> UIColor
-    /// set the text color of Item at index.
-    @objc optional func setItemTextColor(tabBar: TACustomTabBarController,atIndex itemIndex: Int) -> UIColor
-    /// set the selected item text color of Item at index.
-    @objc optional func setSelectedItemColor(tabBar: TACustomTabBarController,atIndex itemIndex: Int) -> UIColor
-    /// set the item text color of Item at index.
-    @objc optional func setItemTextFont(tabBar: TACustomTabBarController,atIndex itemIndex: Int) -> UIFont
-    /// set the color of the seperator. Default: White
+@objc public protocol TACustomTabBarControllerDelegate: AnyObject {
+    /// Decide where to display the text in the collection view. Default: belowImage
+    @objc optional func setTextPositionWithRespectToImage(tabBar: TACustomTabBarController, atIndex itemIndex: Int) -> ItemTextPosition
+    /// Set the background color of item at index. Default: systemGroupedBackground
+    @objc optional func setItemBackgroundColor(tabBar: TACustomTabBarController, atIndex itemIndex: Int) -> UIColor
+    /// Set the text color of item at index.
+    @objc optional func setItemTextColor(tabBar: TACustomTabBarController, atIndex itemIndex: Int) -> UIColor
+    /// Set the selected item text color of item at index.
+    @objc optional func setSelectedItemColor(tabBar: TACustomTabBarController, atIndex itemIndex: Int) -> UIColor
+    /// Set the item text font at index.
+    @objc optional func setItemTextFont(tabBar: TACustomTabBarController, atIndex itemIndex: Int) -> UIFont
+    /// Set the color of the separator. Default: white
     @objc optional func seperatorColor(tabBar: TACustomTabBarController) -> UIColor
-    ///set the tabBar Height. Default: 49
+    /// Set the tabBar height. Default: 49
     @objc optional func tabBarHeight(tabBar: TACustomTabBarController) -> CGFloat
-    ///set ContainerView Background image to view it animations
+    /// Set containerView background image to view animations.
     @objc optional func containerViewBackgoundImage(tabBar: TACustomTabBarController) -> UIImage
-    ///set ContainerView Background color to view it animations
+    /// Set containerView background color to view animations.
     @objc optional func containerViewBackgoundColor(tabBar: TACustomTabBarController) -> UIColor
-    ///set animation used while changing from viewcontroller to another. Default: .none
+    /// Set animation used while switching view controllers. Default: .none
     @objc optional func animationType(tabBar: TACustomTabBarController) -> AnimationType
 }
-/**
- Animation used while changing from viewcontroller to another.
- 
- - none: No animation
- - scaleTransform: This animation consists of scaling down the presenting view and scales up the presented view from the same frame.
- - scaleDown: This animation consists of scaling down the presenting view and zooming out to see the presented view from the same frame.
- - scaleUp: This animation consists of scaling down the presenting view and zooming in to preview the presented view from the same frame.
- - scaleOutAndScroll: This animation consists of scaling down the presenting view and scrol it.
- */
 
-@objc public enum AnimationType: Int{
+/**
+ Animation used while changing from one view controller to another.
+
+ - none:              No animation.
+ - scaleTransform:    Scales down the presenting view and scales up the presented view from the same frame.
+ - scaleDown:         Scales down the presenting view and zooms out to reveal the presented view.
+ - scaleUp:           Scales down the presenting view and zooms in to preview the presented view.
+ - scaleOutAndScroll: Scales down the presenting view and scrolls it off-screen.
+ */
+@objc public enum AnimationType: Int {
     case none = 0, scaleTransform = 1, scaleDown = 2, scaleUp = 3, scaleOutAndScroll = 4
 }
+
 /**
- TACustomTabBarController can be used insead of the default tab bar contoller. It has some additional features such as text position with respect to the icon, rach tabBar item Background color, text color
- and text color. seperator color and tab bar height.
- This custom tab bar also enables adding a starting view controller which is not in the tab bar and allows jumping to it at anytime while handling selection.
+ `TACustomTabBarController` can be used instead of the default `UITabBarController`. It provides additional
+ customisation: text position relative to the icon, per-item background colour, text colour, separator
+ colour, tab bar height, and animated transitions between view controllers.
+
+ It also supports an optional *starting* view controller that sits outside the tab bar items and can be
+ jumped back to at any time.
  */
 open class TACustomTabBarController: UIViewController {
-    ///Container view were all the view controllers will be displayed. Get only
+
+    // MARK: - Public read-only properties
+
+    /// Container view where all child view controllers are displayed.
     public internal(set) var containerView = UIView(frame: .zero)
-    ///Array of view controllers. Get only
-    public internal(set) var viewControllers:[UIViewController]!
-    ///The starting view controller. Get only
-    public internal(set) var startingViewController:UIViewController!
-    ///IndexPath of the current selected item. Get only
-    ///The value is nil if the starting view controller is set and is currently shown
-    public internal(set) var selectedIndexPath:IndexPath?
-    ///The tab Bar collection view. Get Only
+    /// Array of view controllers managed by the tab bar.
+    public internal(set) var viewControllers: [UIViewController]!
+    /// The starting view controller (not part of the tab bar items).
+    public internal(set) var startingViewController: UIViewController!
+    /// Index path of the currently selected tab bar item.
+    /// `nil` when the starting view controller is being shown.
+    public internal(set) var selectedIndexPath: IndexPath?
+    /// The underlying tab bar collection view.
     public internal(set) var tabBar: UICollectionView!
-    /// Animation used on presentation
+    /// The animation applied when switching between view controllers.
     public internal(set) var preferredAnimation: AnimationType = .none
-    
-    public var delegate: TACustomTabBarControllerDelegate?
-    ///Height of the tabBar. Set and Get available
-    public var tabBarHeight: CGFloat!
+
+    // MARK: - Public properties
+
+    /// The delegate for customising appearance and behaviour.
+    public weak var delegate: TACustomTabBarControllerDelegate?
+    /// Height of the tab bar. Defaults to 49.
+    public var tabBarHeight: CGFloat = 49
+
+    // MARK: - Lifecycle
+
     override open func viewDidLoad() {
         super.viewDidLoad()
-        self.view.backgroundColor = .white
-        self.view.insertSubview(containerView, at: 0)
+        view.backgroundColor = .white
+        view.insertSubview(containerView, at: 0)
         tabBarHeight = delegate?.tabBarHeight?(tabBar: self) ?? 49
         setTabBar()
         setTabBarConstraints()
         setContainerView()
-        self.addChildViewControllers()
+        addChildViewControllers()
         tabBar.register(TACustomCollectionViewCell.self, forCellWithReuseIdentifier: "tabBarItem")
         preferredAnimation = delegate?.animationType?(tabBar: self) ?? .none
-        // Do any additional setup after loading the view.
     }
+
     override open func viewWillAppear(_ animated: Bool) {
-        if startingViewController == nil{
+        super.viewWillAppear(animated)
+        if startingViewController == nil {
             selectedIndexPath = IndexPath(item: 0, section: 0)
-            tabBar.delegate?.collectionView!(tabBar, didSelectItemAt: selectedIndexPath!)
-            tabBar.selectItem(at: selectedIndexPath, animated: true, scrollPosition: .top)
+            if let indexPath = selectedIndexPath {
+                tabBar.delegate?.collectionView?(tabBar, didSelectItemAt: indexPath)
+                tabBar.selectItem(at: indexPath, animated: true, scrollPosition: .top)
+            }
             startingViewController = viewControllers.first
         }
     }
-    private func addChildViewControllers(){
-        for viewController in viewControllers{
-            self.addChildViewController(viewController)
+
+    // MARK: - Private setup
+
+    private func addChildViewControllers() {
+        for viewController in viewControllers {
+            addChild(viewController)
             viewController.view.frame = containerView.bounds
             viewController.CustomTabController = self
         }
     }
-    /**
-     set the stab Bar and add it to the main view
-     */
-    private func setTabBar(){
+
+    private func setTabBar() {
         let flowLayout = UICollectionViewFlowLayout()
         flowLayout.minimumInteritemSpacing = 1
         flowLayout.minimumLineSpacing = 1
         flowLayout.sectionInset = .zero
         flowLayout.scrollDirection = .horizontal
+
         let size = CGSize(width: UIScreen.main.bounds.width, height: tabBarHeight)
         tabBar = UICollectionView(frame: CGRect(origin: .zero, size: size), collectionViewLayout: flowLayout)
         tabBar.backgroundColor = .white
-        self.giveTabBarEffect(view: tabBar)
-        self.view.addSubview(tabBar)
-        //        self.tabBar.isScrollEnabled = false
+        giveTabBarEffect(view: tabBar)
+        view.addSubview(tabBar)
         tabBar.backgroundColor = delegate?.seperatorColor?(tabBar: self) ?? .white
     }
-    /**
-     add the constraints of the tabBar
-     */
-    private func setTabBarConstraints(){
-        tabBar.heightAnchor.constraint(equalToConstant: tabBarHeight).isActive = true
-        tabBar.bottomAnchor.constraint(equalTo: self.view.bottomAnchor).isActive = true
-        tabBar.leftAnchor.constraint(equalTo: self.view.leftAnchor).isActive = true
-        tabBar.rightAnchor.constraint(equalTo: self.view.rightAnchor).isActive = true
+
+    private func setTabBarConstraints() {
+        tabBar.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            tabBar.heightAnchor.constraint(equalToConstant: tabBarHeight),
+            tabBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            tabBar.leftAnchor.constraint(equalTo: view.leftAnchor),
+            tabBar.rightAnchor.constraint(equalTo: view.rightAnchor)
+        ])
         tabBar.delegate = self
         tabBar.dataSource = self
-        tabBar.translatesAutoresizingMaskIntoConstraints = false
-        
     }
-    /**
-     add the constraints of the containerView
-     */
-    private func setContainerView(){
-        containerView.topAnchor.constraint(equalTo: self.view.topAnchor).isActive = true
-        containerView.leftAnchor.constraint(equalTo: self.view.leftAnchor).isActive = true
-        containerView.rightAnchor.constraint(equalTo: self.view.rightAnchor).isActive = true
-        containerView.bottomAnchor.constraint(equalTo: self.tabBar.topAnchor).isActive = true
+
+    private func setContainerView() {
         containerView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            containerView.topAnchor.constraint(equalTo: view.topAnchor),
+            containerView.leftAnchor.constraint(equalTo: view.leftAnchor),
+            containerView.rightAnchor.constraint(equalTo: view.rightAnchor),
+            containerView.bottomAnchor.constraint(equalTo: tabBar.topAnchor)
+        ])
         containerView.backgroundColor = delegate?.containerViewBackgoundColor?(tabBar: self) ?? .black
-        if let image = delegate?.containerViewBackgoundImage?(tabBar: self){
+        if let image = delegate?.containerViewBackgoundImage?(tabBar: self) {
             let backgroundImage = UIImageView(frame: UIScreen.main.bounds)
             backgroundImage.image = image
             backgroundImage.contentMode = .scaleAspectFill
-            self.containerView.backgroundColor = .clear
-            self.view.insertSubview(backgroundImage, at: 0)
+            containerView.backgroundColor = .clear
+            view.insertSubview(backgroundImage, at: 0)
         }
+    }
 
-    }
-    override open func didReceiveMemoryWarning() {
-        super.didReceiveMemoryWarning()
-        // Dispose of any resources that can be recreated.
-    }
-    /**
-     this function gives the tabBar Effect
-     */
-    private func giveTabBarEffect(view: UIView){
+    private func giveTabBarEffect(view: UIView) {
         view.clipsToBounds = false
-        view.layer.shadowOffset = CGSize(width: 0, height: CGFloat(-1) / UIScreen.main.scale)
+        view.layer.shadowOffset = CGSize(width: 0, height: -1.0 / UIScreen.main.scale)
         view.layer.shadowRadius = 0
         view.layer.shadowColor = UIColor.black.cgColor
         view.layer.shadowOpacity = 0.4
-        
     }
+
+    // MARK: - Public API
+
     /**
-     set the View Controllers to be added to the tabBar Controller and shown in the tabBar
-     - parameter viewControllers: List of view controllers to be shown in the tabBar
+     Sets the view controllers to be shown in the tab bar.
+     - parameter viewControllers: The list of view controllers.
      */
-    public func setViewControllers(viewControllers: [UIViewController]){
+    public func setViewControllers(viewControllers: [UIViewController]) {
         self.viewControllers = viewControllers
     }
-    
+
     /**
-     set starting view controller. if not implemnted, view controller at first index will be taken.
-     - parameter viewController: view controller shown at the begining and not added to the tabBar
+     Sets a starting view controller that is displayed first but is not part of the tab bar items.
+     - parameter viewController: The view controller to display at launch.
      */
-    public func setStartingViewController(viewController: UIViewController){
+    public func setStartingViewController(viewController: UIViewController) {
         startingViewController = viewController
-        self.addChildViewController(viewController)
+        addChild(viewController)
         viewController.view.frame = containerView.bounds
         viewController.CustomTabController = self
         containerView.addSubview(viewController.view)
     }
+
     /**
-     display the starting view controller on the screen
+     Navigates back to the starting view controller and deselects any tab bar item.
      */
-    public func jumpToStartingViewController(){
-        if selectedIndexPath != nil{
-            tabBar.deselectItem(at: selectedIndexPath!, animated: true)
+    public func jumpToStartingViewController() {
+        if let currentIndexPath = selectedIndexPath {
+            tabBar.deselectItem(at: currentIndexPath, animated: true)
             selectedIndexPath = nil
         }
-        for (index, viewController) in viewControllers.enumerated(){
-            if viewController == startingViewController{
+        for (index, viewController) in viewControllers.enumerated() {
+            if viewController === startingViewController {
                 tabBar.selectItem(at: IndexPath(item: index, section: 0), animated: true, scrollPosition: .top)
-                break
+                return
             }
         }
-        if selectedIndexPath == nil{
+        if selectedIndexPath == nil {
             startingViewController.view.frame = containerView.bounds
             containerView.addSubview(startingViewController.view)
         }
     }
+
     /**
-     Select any item at a specific index
-     - parameter index: the index of the view controller
+     Selects the tab bar item at the given index.
+     - parameter index: Zero-based index of the view controller to select.
      */
-    public func selectItem(atIndex index: Int){
-        if index < viewControllers.count && index >= 0{
-            tabBar.selectItem(at: IndexPath(item: index, section: 0), animated: true, scrollPosition: .top)
-        }else{
-            print("The slected index is outside the allowed range. index: \(index)")
+    public func selectItem(atIndex index: Int) {
+        guard index >= 0, index < viewControllers.count else {
+            assertionFailure("[TACustomTabBarController] selectItem(atIndex:) — index \(index) is out of range (0..<\(viewControllers.count)).")
+            return
         }
+        tabBar.selectItem(at: IndexPath(item: index, section: 0), animated: true, scrollPosition: .top)
     }
-    
 }
-extension TACustomTabBarController: UICollectionViewDelegate, UICollectionViewDataSource,UICollectionViewDelegateFlowLayout{
+
+// MARK: - UICollectionView DataSource & Delegate
+
+extension TACustomTabBarController: UICollectionViewDelegate, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+
     public func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         return viewControllers.count
     }
+
     public func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "tabBarItem", for: indexPath) as! TACustomCollectionViewCell
-        cell.backgroundColor = delegate?.setItemBackgroundColor?(tabBar: self, atIndex: indexPath.item) ?? .groupTableViewBackground
+        guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "tabBarItem", for: indexPath) as? TACustomCollectionViewCell else {
+            return UICollectionViewCell()
+        }
+        let defaultBackground: UIColor
+        if #available(iOS 13.0, *) {
+            defaultBackground = .systemGroupedBackground
+        } else {
+            defaultBackground = UIColor.groupTableViewBackground
+        }
+        cell.backgroundColor = delegate?.setItemBackgroundColor?(tabBar: self, atIndex: indexPath.item) ?? defaultBackground
         cell.inactiveColor = delegate?.setItemTextColor?(tabBar: self, atIndex: indexPath.item) ?? .gray
         cell.selectedColor = delegate?.setSelectedItemColor?(tabBar: self, atIndex: indexPath.item) ?? .blue
         cell.titleTextPosition = delegate?.setTextPositionWithRespectToImage?(tabBar: self, atIndex: indexPath.item) ?? .belowImage
-        if let textFont = delegate?.setItemTextFont?(tabBar: self, atIndex: indexPath.item){
+        if let textFont = delegate?.setItemTextFont?(tabBar: self, atIndex: indexPath.item) {
             cell.titleLabel.font = textFont
-        }
-        else{
+        } else {
             cell.titleLabel.font = cell.titleLabel.font.withSize(12)
         }
-        let viewTabBarItem = viewControllers[indexPath.item].tabBarItem
-        if viewTabBarItem != nil{
-            cell.titleLabel.text = viewTabBarItem!.title
-            cell.titleImageView.image = viewTabBarItem!.image
-            cell.inactiveImage = viewTabBarItem!.image
-            cell.selectedImage = viewTabBarItem!.selectedImage
+        if let viewTabBarItem = viewControllers[indexPath.item].tabBarItem {
+            cell.titleLabel.text = viewTabBarItem.title
+            cell.titleImageView.image = viewTabBarItem.image
+            cell.inactiveImage = viewTabBarItem.image
+            cell.selectedImage = viewTabBarItem.selectedImage
         }
         return cell
     }
-    
+
     public func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        if viewControllers.count <= 5{
-            return CGSize(width: (UIScreen.main.bounds.width/CGFloat(viewControllers.count) - 1), height: collectionView.frame.height)
-        }
-        return CGSize(width: (collectionView.frame.width/5) - 1, height: collectionView.frame.height)
-        
+        let columnCount = min(viewControllers.count, 5)
+        let width = (UIScreen.main.bounds.width / CGFloat(columnCount)) - 1
+        return CGSize(width: width, height: collectionView.frame.height)
     }
-    
+
     public func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        if selectedIndexPath == nil{
+        if selectedIndexPath == nil {
             startingViewController.view.removeFromSuperview()
         }
         let viewController = viewControllers[indexPath.item]
         containerView.addSubview(viewController.view)
         viewController.view.frame = containerView.bounds
-        viewController.didMove(toParentViewController: self)
-        if startingViewController != nil && indexPath != selectedIndexPath{
-            let selectedCell = collectionView.cellForItem(at: indexPath)
-            switch preferredAnimation {
-            case .scaleDown:
-                TACustomTabBarAnimations.scaleDown(presentingViewController: viewControllers[selectedIndexPath!.item], presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
-                break
-            case .scaleUp:
-                TACustomTabBarAnimations.scaleUp(presentingViewController: viewControllers[selectedIndexPath!.item], presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
-                break
-            case .scaleTransform:
-                TACustomTabBarAnimations.scaleTransform(presentingViewController: viewControllers[selectedIndexPath!.item], presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
-                break
-            case .scaleOutAndScroll:
-                if indexPath.row > selectedIndexPath!.row{
-                    TACustomTabBarAnimations.scaleOutAndScrollRight(presentingViewController: viewControllers[selectedIndexPath!.item], presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
-                }
-                else{
-                    TACustomTabBarAnimations.scaleOutAndScrollLeft(presentingViewController: viewControllers[selectedIndexPath!.item], presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
-                }
-                break
-            default:
-                break
+        viewController.didMove(toParent: self)
+
+        guard let previousIndexPath = selectedIndexPath, previousIndexPath != indexPath else {
+            selectedIndexPath = indexPath
+            return
+        }
+
+        let selectedCell = collectionView.cellForItem(at: indexPath)
+        let previousVC = viewControllers[previousIndexPath.item]
+
+        switch preferredAnimation {
+        case .scaleDown:
+            TACustomTabBarAnimations.scaleDown(presentingViewController: previousVC, presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
+        case .scaleUp:
+            TACustomTabBarAnimations.scaleUp(presentingViewController: previousVC, presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
+        case .scaleTransform:
+            TACustomTabBarAnimations.scaleTransform(presentingViewController: previousVC, presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
+        case .scaleOutAndScroll:
+            if indexPath.row > previousIndexPath.row {
+                TACustomTabBarAnimations.scaleOutAndScrollRight(presentingViewController: previousVC, presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
+            } else {
+                TACustomTabBarAnimations.scaleOutAndScrollLeft(presentingViewController: previousVC, presentedViewController: viewController, inTabBar: self, selectedCell: selectedCell)
             }
+        default:
+            break
         }
         selectedIndexPath = indexPath
-        
     }
-    public func collectionView(_ collectionView: UICollectionView, didDeselectItemAt indexPath: IndexPath) {
-    }
+
+    public func collectionView(_ collectionView: UICollectionView, didDeselectItemAt indexPath: IndexPath) {}
+
     public func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, insetForSectionAt section: Int) -> UIEdgeInsets {
         return .zero
     }
-    
 }
-var customViewController:UIViewController?
-extension UIViewController{
-    public var CustomTabController:TACustomTabBarController?{
-        set{
-            var tabBarController : UIViewController? = nil
-            if let value = newValue
-            {
-                tabBarController = value
-            }
-            objc_setAssociatedObject(self, &customViewController, tabBarController, objc_AssociationPolicy.OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-            
+
+// MARK: - UIViewController extension
+
+private var customViewControllerKey: UInt8 = 0
+
+extension UIViewController {
+    public var CustomTabController: TACustomTabBarController? {
+        get {
+            return objc_getAssociatedObject(self, &customViewControllerKey) as? TACustomTabBarController
         }
-        get{
-            return objc_getAssociatedObject(self, &customViewController) as? TACustomTabBarController
+        set {
+            objc_setAssociatedObject(self, &customViewControllerKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
     }
 }

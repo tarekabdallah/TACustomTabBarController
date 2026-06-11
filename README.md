@@ -5,90 +5,95 @@
 [![License](https://img.shields.io/cocoapods/l/TACustomTabBarController.svg?style=flat)](http://cocoapods.org/pods/TACustomTabBarController)
 [![Platform](https://img.shields.io/cocoapods/p/TACustomTabBarController.svg?style=flat)](http://cocoapods.org/pods/TACustomTabBarController)
 
-## Example
-
-To run the example project, clone the repo, and run `pod install` from the Example directory first.
+A fully customisable tab bar controller for iOS. Supports per-item background colour, icon/text layout, custom fonts, separator colour, bar height, and animated transitions between view controllers.
 
 ## Requirements
 
+- iOS 9.0+
+- Swift 5
+
 ## Installation
 
-TACustomTabBarController is available through [CocoaPods](http://cocoapods.org). To install
-it, simply add the following line to your Podfile:
+TACustomTabBarController is available through [CocoaPods](http://cocoapods.org). Add the following line to your `Podfile`:
+
+```ruby
+pod 'TACustomTabBarController'
+```
+
+## Usage
+
+### Create the tab bar controller
 
 ```swift
-pod "TACustomTabBarController"
+let customTabBarController = TACustomTabBarController()
 ```
-### Add TACustomTabBarController
-```swift
-let customTabBarController = TACustomTabBarController() 
-```
-Create the Tab view controller instance.
 
-### Set the starting View controller
-```swift
-customTabBarController.setStartingViewController(viewController: <ViewController>)
-```
-Set the first view controller to be shownif it is not a part of the tab bar items
+### Set the view controllers
 
-### Set the setView controllers
 ```swift
-customTabBarController.setViewControllers(viewControllers: [<ViewController>,<ViewController>])
+customTabBarController.setViewControllers(viewControllers: [vcOne, vcTwo, vcThree])
 ```
-Set the View controllers that will be shown in the tabBar
+
+These are the view controllers shown in the tab bar.
+
+### Set a starting view controller (optional)
+
+```swift
+customTabBarController.setStartingViewController(viewController: homeViewController)
+```
+
+The starting view controller is shown first and is **not** part of the tab bar items.
+
 ### Set the delegate
+
 ```swift
 customTabBarController.delegate = self
-
 ```
-Set the Delegate to access the delegate functions provided
 
-### Jump to starting View controller
+Implement `TACustomTabBarControllerDelegate` to customise appearance and animations.
+
+### Jump to the starting view controller
+
 ```swift
 self.CustomTabController?.jumpToStartingViewController()
 ```
-Insert if you wish to go back to the starting page add the following code in the view controller class a
 
-### Select view controller at index
+### Select a tab programmatically
+
 ```swift
-self.CustomTabController?.selectItem(atIndex: <index>)
+self.CustomTabController?.selectItem(atIndex: 1)
 ```
-Select Tab Bar item at a specific index
 
-### ScaleTransform animation
-This animation consists of scaling down the presenting view and scales up the presented view from the same frame.
-you can set the animation using the delegate.
+## Animations
 
-<img src ='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/ScaleTransform.gif'
-alt="ScaleTransform animation" width='450'>
+### ScaleTransform
+Scales down the presenting view and scales up the presented view from the same frame.
 
-### ScaleOutAndTransform animation
-This animation consists of scaling down the presenting view and scrol it.
-you can set the animation using the delegate.
+<img src='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/ScaleTransform.gif' alt="ScaleTransform animation" width='450'>
 
-<img src ='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/scaleOutAndScroll.gif'
-alt="ScaleTransform animation" width='450'>
+### ScaleOutAndTransform
+Scales down the presenting view and scrolls it off-screen.
 
-### ScaleUp animation
-This animation consists of scaling down the presenting view and zooming in to preview the presented view from the same frame.
-you can set the animation using the delegate.
+<img src='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/scaleOutAndScroll.gif' alt="ScaleOutAndScroll animation" width='450'>
 
-<img src ='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/scaleUp.gif'
-alt="ScaleTransform animation" width='450'>
+### ScaleUp
+Scales down the presenting view and zooms in to preview the presented view.
 
-### ScaleDown animation
-This animation consists of scaling down the presenting view and zooming out to see the presented view from the same frame.
-you can set the animation using the delegate.
+<img src='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/scaleUp.gif' alt="ScaleUp animation" width='450'>
 
-<img src ='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/scaleDown.gif'
-alt="ScaleTransform animation" width='450'>
+### ScaleDown
+Scales down the presenting view and zooms out to reveal the presented view.
 
-### View Documentation on:
-http://cocoadocs.org/docsets/TACustomTabBarController/0.1.1/
+<img src='https://github.com/tarekabdallah/TACustomTabBarController/blob/master/resources/scaleDown.gif' alt="ScaleDown animation" width='450'>
+
+## Example
+
+To run the example project, clone the repo and run `pod install` from the `Example` directory first.
+
 ## Author
 
-Tarek, tarekabd1995@gmail.com
+Tarek — tarekabd1995@gmail.com
 
 ## License
 
-TACustomTabBarController is available under the Apache license. See the LICENSE file for more info.
+TACustomTabBarController is available under the Apache 2.0 license. See the LICENSE file for more info.
